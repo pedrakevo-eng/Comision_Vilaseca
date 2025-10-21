@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Cálculo de Honorarios y Gastos</title>
+    <!-- Tailwind CSS para los estilos base -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase Client para la conexión con la base de datos -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts para una tipografía más agradable -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Iconos de Phosphor para la interfaz -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Hoja de estilos personalizada -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="text-slate-800">
+
+    <div id="app-container" class="flex h-screen bg-slate-100">
+        <!-- INICIO: Barra Lateral de Navegación -->
+        <aside class="w-64 flex-shrink-0 bg-slate-900 text-white p-4 flex flex-col">
+            <div class="flex items-center gap-3 px-2 mb-8">
+                <i class="ph-bold ph-calculator text-3xl text-teal-400"></i>
+                <h1 class="text-xl font-bold">Calculadora</h1>
+            </div>
+            <nav class="flex flex-col space-y-2">
+                <button data-tab="calculator" class="tab-button active flex items-center gap-3 w-full text-left p-3 rounded-lg transition-colors duration-200 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="ph ph-function text-xl"></i><span>Calculadora</span>
+                </button>
+                <button data-tab="clients" class="tab-button flex items-center gap-3 w-full text-left p-3 rounded-lg transition-colors duration-200 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="ph ph-users text-xl"></i><span>Clientes</span>
+                </button>
+                <button data-tab="fee-rules" class="tab-button flex items-center gap-3 w-full text-left p-3 rounded-lg transition-colors duration-200 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="ph ph-scales text-xl"></i><span>Reglas de Honorarios</span>
+                </button>
+                <button data-tab="expense-profiles" class="tab-button flex items-center gap-3 w-full text-left p-3 rounded-lg transition-colors duration-200 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="ph ph-wallet text-xl"></i><span>Perfiles de Gastos</span>
+                </button>
+                <button data-tab="history" class="tab-button flex items-center gap-3 w-full text-left p-3 rounded-lg transition-colors duration-200 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="ph ph-clock-counter-clockwise text-xl"></i><span>Historial</span>
+                </button>
+                <button data-tab="settings" class="tab-button flex items-center gap-3 w-full text-left p-3 rounded-lg transition-colors duration-200 text-slate-300 hover:bg-slate-800 hover:text-white">
+                    <i class="ph ph-gear text-xl"></i><span>Configuración</span>
+                </button>
+            </nav>
+        </aside>
+        <!-- FIN: Barra Lateral de Navegación -->
+
+        <!-- INICIO: Contenido Principal -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+             <header class="bg-white/80 backdrop-blur-md shadow-sm p-6">
+                <h1 class="text-2xl font-bold text-slate-800">Sistema de Cálculo de Honorarios y Gastos</h1>
+                <p class="text-slate-500 mt-1 text-sm">Una herramienta para la gestión de clientes y cálculos de liquidación.</p>
+            </header>
+            
+            <main class="flex-1 overflow-y-auto p-6 lg:p-8 no-scrollbar">
+                <!-- CALCULATOR TAB -->
+                <div id="calculator-tab" class="tab-content">
+                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="ph-bold ph-pencil-simple-line text-teal-500"></i>Realizar Nuevo Cálculo</h2>
+                            <form id="calculation-form" class="space-y-5">
+                                <div>
+                                    <label for="calc-client" class="block text-sm font-semibold text-slate-600 mb-1">Cliente</label>
+                                    <select id="calc-client" required class="form-input">
+                                        <option value="">Seleccione un cliente...</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="calc-fee-rule" class="block text-sm font-semibold text-slate-600 mb-1">Regla de Honorarios</label>
+                                    <select id="calc-fee-rule" required class="form-input" disabled>
+                                        <option value="">Seleccione una regla...</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="calc-expense-profile" class="block text-sm font-semibold text-slate-600 mb-1">Perfil de Gastos</label>
+                                    <select id="calc-expense-profile" required class="form-input" disabled>
+                                        <option value="">Seleccione un perfil...</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="cif-local" class="block text-sm font-semibold text-slate-600 mb-1">Valor CIF (en Bs.)</label>
+                                    <input type="number" id="cif-local" step="0.01" required class="form-input" disabled>
+                                </div>
+                                <div>
+                                    <label for="item-count" class="block text-sm font-semibold text-slate-600 mb-1">Cantidad de Items</label>
+                                    <input type="number" id="item-count" value="1" min="0" required class="form-input" disabled>
+                                </div>
+                                <div class="pt-2 space-y-3">
+                                    <label class="block text-sm font-semibold text-slate-600">Gastos Opcionales</label>
+                                    <div class="flex items-center">
+                                        <input id="calc-regularizacion" type="checkbox" class="h-5 w-5 rounded-md border-slate-300 text-teal-600 focus:ring-teal-500 transition" disabled>
+                                        <label for="calc-regularizacion" class="ml-3 block text-sm text-slate-800">Incluir Regularización Anticipado</label>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <input id="calc-frontera" type="checkbox" class="h-5 w-5 rounded-md border-slate-300 text-teal-600 focus:ring-teal-500 transition" disabled>
+                                        <label for="calc-frontera" class="ml-3 block text-sm text-slate-800">Incluir Despacho Frontera</label>
+                                    </div>
+                                    <!-- NUEVO CHECKBOX PARA DAM -->
+                                    <div class="flex items-center">
+                                        <input id="calc-dam" type="checkbox" class="h-5 w-5 rounded-md border-slate-300 text-teal-600 focus:ring-teal-500 transition" disabled>
+                                        <label for="calc-dam" class="ml-3 block text-sm text-slate-800">Incluir Formulario DAM</label>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="lg:col-span-3 bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="ph-bold ph-chart-bar text-teal-500"></i>Resultado del Cálculo</h2>
+                            <div id="calculation-result" class="text-slate-600 min-h-[300px]">
+                                <p>Complete los campos para ver el cálculo en tiempo real.</p>
+                            </div>
+                             <button id="save-calculation-btn" class="mt-6 hidden w-full bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all transform hover:scale-[1.02] shadow-md flex items-center justify-center gap-2">
+                                <i class="ph ph-floppy-disk"></i> Guardar Cálculo en Historial
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CLIENTS TAB -->
+                <div id="clients-tab" class="tab-content hidden">
+                    <div class="bg-white p-6 rounded-2xl shadow-lg">
+                        <h2 class="text-xl font-bold mb-4">Gestión de Clientes</h2>
+                        <form id="add-client-form" class="mb-6 p-4 border border-dashed border-slate-300 rounded-xl bg-slate-50">
+                            <h3 class="font-semibold mb-3 text-slate-700" id="client-form-title">Agregar Nuevo Cliente</h3>
+                            <input type="hidden" id="client-edit-id">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <input type="text" id="client-name" placeholder="Nombre del Cliente" required class="form-input col-span-1">
+                                <input type="text" id="client-info" placeholder="Información Adicional" class="form-input col-span-1">
+                                <button type="submit" id="client-submit-btn" class="col-span-1 bg-teal-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-teal-700 transition-all transform hover:scale-[1.03] shadow-md">Agregar Cliente</button>
+                            </div>
+                        </form>
+                        <div id="clients-list" class="space-y-3">
+                            <!-- Client list will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FEE RULES TAB -->
+                <div id="fee-rules-tab" class="tab-content hidden">
+                     <div class="bg-white p-6 rounded-2xl shadow-lg">
+                        <h2 class="text-xl font-bold mb-4">Reglas de Honorarios</h2>
+                         <div class="p-5 border border-dashed border-slate-300 rounded-xl bg-slate-50 mb-6">
+                            <h3 class="font-semibold mb-4 text-lg text-slate-700" id="fee-rule-form-title">Crear Nueva Regla</h3>
+                            <form id="add-fee-rule-form" class="space-y-4">
+                                <input type="hidden" id="fee-rule-edit-id">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="fee-rule-client" class="block text-sm font-semibold text-slate-600 mb-1">Cliente</label>
+                                        <select id="fee-rule-client" required class="form-input"></select>
+                                    </div>
+                                    <div>
+                                        <label for="fee-rule-name" class="block text-sm font-semibold text-slate-600 mb-1">Nombre de la Regla</label>
+                                        <input type="text" id="fee-rule-name" required placeholder="Ej: Honorarios Estándar" class="form-input">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                   <div>
+                                        <label for="fee-rule-type" class="block text-sm font-semibold text-slate-600 mb-1">Tipo de Cálculo</label>
+                                        <select id="fee-rule-type" required class="form-input">
+                                            <option value="directo">Directo</option>
+                                            <!-- CAMBIO AQUÍ: Se añade la nueva opción -->
+                                            <option value="directo_factura">Directo con Factura</option>
+                                            <option value="escalonado">Escalonado</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="fee-rule-min-commission" class="block text-sm font-semibold text-slate-600 mb-1">Comisión Mínima (Bs.)</label>
+                                        <input type="number" id="fee-rule-min-commission" step="0.01" value="0" class="form-input">
+                                    </div>
+                                </div>
+                                <div id="direct-fee-fields">
+                                    <label for="fee-rule-percentage" class="block text-sm font-semibold text-slate-600 mb-1">Porcentaje Directo (ej: 0.01 para 1%)</label>
+                                    <input type="number" id="fee-rule-percentage" step="0.0000001" placeholder="0.015" class="form-input">
+                                </div>
+
+                                <button type="submit" id="fee-rule-submit-btn" class="w-full md:w-auto bg-teal-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-teal-700 transition-all transform hover:scale-[1.03] shadow-md">Guardar Regla</button>
+                            </form>
+                        </div>
+                        <div id="fee-rules-list" class="space-y-3">
+                            <!-- Fee rules list will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EXPENSE PROFILES TAB -->
+                <div id="expense-profiles-tab" class="tab-content hidden">
+                    <div class="bg-white p-6 rounded-2xl shadow-lg">
+                        <h2 class="text-xl font-bold mb-4">Gestión de Perfiles de Gastos</h2>
+                        <div class="p-5 border border-dashed border-slate-300 rounded-xl bg-slate-50 mb-6">
+                            <h3 class="font-semibold mb-4 text-lg text-slate-700" id="expense-profile-form-title">Crear Nuevo Perfil de Gastos</h3>
+                            <form id="add-expense-profile-form">
+                                <input type="hidden" id="expense-profile-edit-id">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                                    <!-- Columna 1 -->
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label for="expense-profile-client" class="block text-sm font-semibold text-slate-600 mb-1">Cliente</label>
+                                            <select id="expense-profile-client" required class="form-input"></select>
+                                        </div>
+                                        <div>
+                                            <label for="expense-profile-name" class="block text-sm font-semibold text-slate-600 mb-1">Nombre del Perfil</label>
+                                            <input type="text" id="expense-profile-name" required placeholder="Ej: Perfil Estándar" class="form-input">
+                                        </div>
+                                         <div>
+                                            <label for="gasto_despacho_fijo" class="block text-sm font-semibold text-slate-600 mb-1">Gasto Despacho Fijo (Bs.)</label>
+                                            <input type="number" id="gasto_despacho_fijo" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="otros_servicios_fijo" class="block text-sm font-semibold text-slate-600 mb-1">Otros Servicios Fijo (Bs.)</label>
+                                            <input type="number" id="otros_servicios_fijo" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="carpeta_archivo_fijo" class="block text-sm font-semibold text-slate-600 mb-1">Carpeta/Archivo Fijo (Bs.)</label>
+                                            <input type="number" id="carpeta_archivo_fijo" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="fotocopias_legalizadas_fijo" class="block text-sm font-semibold text-slate-600 mb-1">Fotocopias Legalizadas Fijo (Bs.)</label>
+                                            <input type="number" id="fotocopias_legalizadas_fijo" step="0.01" value="0" class="form-input">
+                                        </div>
+                                         <div>
+                                            <label for="regularizacion_anticipado_monto" class="block text-sm font-semibold text-slate-600 mb-1">Regularización Anticipado (Bs.)</label>
+                                            <input type="number" id="regularizacion_anticipado_monto" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="despacho_frontera_monto" class="block text-sm font-semibold text-slate-600 mb-1">Despacho Frontera (Bs.)</label>
+                                            <input type="number" id="despacho_frontera_monto" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <!-- CAMPOS DAM MODIFICADOS -->
+                                        <div>
+                                            <label for="formulario_dam_monto_menor_20" class="block text-sm font-semibold text-slate-600 mb-1">Formulario DAM (hasta 20 items, Bs.)</label>
+                                            <input type="number" id="formulario_dam_monto_menor_20" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="formulario_dam_monto_mayor_20" class="block text-sm font-semibold text-slate-600 mb-1">Formulario DAM (más de 20 items, Bs.)</label>
+                                            <input type="number" id="formulario_dam_monto_mayor_20" step="0.01" value="0" class="form-input">
+                                        </div>
+                                    </div>
+                                    <!-- Columna 2 -->
+                                    <div class="space-y-4">
+                                         <div>
+                                            <label for="cam_ind_y_com_monto" class="block text-sm font-semibold text-slate-600 mb-1">CAM IND Y COM (Bs.)</label>
+                                            <input type="number" id="cam_ind_y_com_monto" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="escaneo_facturas_monto" class="block text-sm font-semibold text-slate-600 mb-1">Escaneo Facturas (Bs.)</label>
+                                            <input type="number" id="escaneo_facturas_monto" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="servicio_transporte_monto" class="block text-sm font-semibold text-slate-600 mb-1">Servicio Transporte (Bs.)</label>
+                                            <input type="number" id="servicio_transporte_monto" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="serv_carguio_descarguio_monto" class="block text-sm font-semibold text-slate-600 mb-1">Serv. Carguío/Descarguío (Bs.)</label>
+                                            <input type="number" id="serv_carguio_descarguio_monto" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div>
+                                            <label for="gtos_puerto_aspb_monto" class="block text-sm font-semibold text-slate-600 mb-1">Gtos. Puerto ASPB (Bs.)</label>
+                                            <input type="number" id="gtos_puerto_aspb_monto" step="0.01" value="0" class="form-input">
+                                        </div>
+                                         <div>
+                                            <label for="seguro_monto" class="block text-sm font-semibold text-slate-600 mb-1">Seguro (Bs.)</label>
+                                            <input type="number" id="seguro_monto" step="0.01" value="0" class="form-input">
+                                        </div>
+                                        <div class="p-4 bg-teal-50 rounded-xl border border-teal-200">
+                                            <label for="items_dim_dav_modo" class="block text-sm font-semibold text-slate-600 mb-1">Cálculo Items DIM/DAV</label>
+                                            <select id="items_dim_dav_modo" class="form-input">
+                                                <option value="NINGUNO">Ninguno</option>
+                                                <option value="FIJO">Monto Fijo</option>
+                                                <option value="POR_ITEM">Monto por Item</option>
+                                            </select>
+                                            <div id="items_dim_dav_fijo_div" class="mt-2 hidden">
+                                                <label for="items_dim_dav_monto_fijo" class="block text-xs font-medium">Monto Fijo (Bs.)</label>
+                                                <input type="number" id="items_dim_dav_monto_fijo" step="0.01" value="0" class="form-input mt-1">
+                                            </div>
+                                            <div id="items_dim_dav_por_item_div" class="mt-2 hidden">
+                                                <label for="items_dim_dav_monto_por_item" class="block text-xs font-medium">Monto por Item (Bs.)</label>
+                                                <input type="number" id="items_dim_dav_monto_por_item" step="0.01" value="0" class="form-input mt-1">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-6">
+                                   <button type="submit" id="expense-profile-submit-btn" class="w-full md:w-auto bg-teal-600 text-white font-bold py-3 px-6 rounded-xl hover:bg-teal-700 transition-all transform hover:scale-[1.03] shadow-md">Guardar Perfil de Gastos</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div id="expense-profiles-list" class="space-y-3">
+                            <!-- Expense profiles list will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HISTORY TAB -->
+                <div id="history-tab" class="tab-content hidden">
+                     <div class="bg-white p-6 rounded-2xl shadow-lg">
+                        <h2 class="text-xl font-bold mb-4">Historial de Cálculos</h2>
+                        <div id="history-list" class="space-y-4">
+                            <!-- History list will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SETTINGS TAB -->
+                <div id="settings-tab" class="tab-content hidden">
+                    <div class="bg-white p-6 rounded-2xl shadow-lg max-w-lg mx-auto">
+                        <h2 class="text-xl font-bold mb-4">Configuración Global</h2>
+                        <form id="global-settings-form" class="space-y-5">
+                            <div>
+                                <label for="exchange-rate" class="block text-sm font-semibold text-slate-600 mb-1">Tipo de Cambio (Bs. por 1 USD)</label>
+                                <input type="number" id="exchange-rate" step="0.0001" required class="form-input">
+                            </div>
+                            <button type="submit" class="w-full bg-teal-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all transform hover:scale-[1.02] shadow-md flex items-center justify-center gap-2">
+                                <i class="ph ph-floppy-disk"></i> Guardar Cambios
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <!-- FIN: Contenido Principal -->
+        
+        <!-- MODAL for tiered levels -->
+        <div id="tiered-modal" class="modal fixed inset-0 bg-black/60 flex items-center justify-center p-4 hidden z-50">
+            <div class="modal-content relative w-full max-w-2xl bg-white rounded-2xl shadow-xl p-6">
+                <div class="flex justify-between items-center pb-3 border-b border-slate-200">
+                    <p class="text-xl font-bold">Gestionar Niveles Escalonados</p>
+                    <button id="close-modal-btn" class="cursor-pointer z-50 p-2 rounded-full hover:bg-slate-100 transition-colors">
+                        <i class="ph ph-x text-2xl"></i>
+                    </button>
+                </div>
+                <div class="mt-4">
+                    <h3 id="modal-rule-name" class="text-lg font-semibold text-teal-700 mb-4"></h3>
+                    <form id="add-tier-form" class="mb-6 p-4 border border-dashed rounded-xl bg-slate-50 space-y-3">
+                        <h4 class="font-semibold">Agregar Nuevo Nivel</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <input type="number" id="tier-start" placeholder="Rango Inicio (USD)" required class="form-input">
+                            <input type="number" id="tier-end" placeholder="Rango Fin (USD) (vacío=infinito)" class="form-input">
+                        </div>
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- CAMBIO AQUÍ: Aumentamos la precisión del paso -->
+                            <input type="number" step="0.0000001" id="tier-percentage" placeholder="Porcentaje (ej: 0.01)" class="form-input">
+                            <input type="number" step="0.01" id="tier-fixed" placeholder="Valor Fijo (Bs.)" class="form-input">
+                        </div>
+                        <p class="text-xs text-slate-500">Nota: Llene Porcentaje O Valor Fijo, no ambos.</p>
+                        <button type="submit" class="bg-teal-600 text-white py-2 px-4 rounded-xl font-semibold hover:bg-teal-700 transition-all transform hover:scale-105">Agregar Nivel</button>
+                    </form>
+                    <div id="tiers-list" class="space-y-2 max-h-64 overflow-y-auto pr-2">
+                        <!-- Tiers list will be rendered here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Generic Notification -->
+        <div id="notification" class="fixed bottom-5 right-5 text-white py-3 px-6 rounded-xl shadow-2xl text-base opacity-0 transition-all duration-300 transform translate-y-4">
+            <p id="notification-message"></p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+

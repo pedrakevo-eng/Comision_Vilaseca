@@ -1,0 +1,44 @@
+/* Estilos personalizados para mejorar la apariencia */
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: #f0f2f5; /* Un gris más suave para el fondo */
+}
+
+/* Estilo para el botón de la barra lateral activo */
+.tab-button.active {
+    background-color: #1e293b; /* slate-800 */
+    color: white;
+    font-weight: 600;
+}
+
+/* Ocultar la barra de desplazamiento en navegadores Webkit */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none; /* IE y Edge */
+    scrollbar-width: none; /* Firefox */
+}
+
+/* Animación para la aparición del modal */
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+.modal-content {
+    animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* Estilos para inputs y selects deshabilitados */
+input:disabled, select:disabled, textarea:disabled {
+    background-color: #f1f5f9; /* slate-100 */
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+/* Estilos para los inputs y selects */
+.form-input {
+     @apply w-full px-4 py-3 text-sm text-slate-700 bg-white border border-slate-300 rounded-xl shadow-sm transition duration-150 ease-in-out
+            focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500;
+}
+
